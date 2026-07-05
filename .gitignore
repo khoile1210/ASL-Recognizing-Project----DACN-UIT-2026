@@ -1,0 +1,7 @@
+#Folder
+venv/
+asl_t5_model/
+t5_asl_checkpoint/
+data_npy/
+
+#File

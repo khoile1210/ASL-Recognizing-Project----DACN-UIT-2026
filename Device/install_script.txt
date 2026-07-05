@@ -1,0 +1,48 @@
+sudo apt-get update
+#sudo apt-get upgrade -y
+# 1. Thư viện cho Micro và Thu âm (PortAudio)
+sudo apt-get install -y python3-pyaudio portaudio19-dev flac alsa-utils
+
+# 2. Thư viện cho Nút bấm vật lý (GPIO)
+sudo apt-get install -y python3-gpiozero
+sudo apt-get install -y swig
+sudo apt-get install -y liblgpio-dev
+
+# 3. Thư viện hỗ trợ OpenCV và xử lý Video (FFmpeg, X11)
+sudo apt-get install -y libgl1 libglib2.0-0 ffmpeg
+
+pip install opencv-python websockets numpy eel SpeechRecognition gTTS pygame --break-system-packages
+pip install rpi-lgpio 
+
+sudo usermod -a -G video,audio,gpio $USER
+
+sudo systemctl restart bluetooth
+sudo rfkill unblock bluetooth
+sudo rfkill unblock wlan
+bluetoothctl
+power on
+agent on
+default-agent
+pair 7F:60:02:64:EF:EC
+trust 7F:60:02:64:EF:EC
+connect 7F:60:02:64:EF:EC
+
+#pair 85:4A:F9:22:D4:7B
+#trust 85:4A:F9:22:D4:7B
+#connect 85:4A:F9:22:D4:7B
+
+
+export DISPLAY=:0
+xhost +local:
+
+ls /run/user/1000/wayland-*
+---HDMI trong venv----
+export WAYLAND_DISPLAY=wayland-0
+export XDG_RUNTIME_DIR=/run/user/1000
+python client.py
+
+
+
+
+pip install opencv-python websockets numpy eel SpeechRecognition gpiozero gTTS pygame pynput pyaudio --break-system-packages
+pip install rpi-lgpio 

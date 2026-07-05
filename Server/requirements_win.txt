@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+websockets
+opencv-python
+torch
+transformers
+spacy
+numpy<2.0
+mediapipe
+tensorflow
+scipy
+gTTS
+pygame
+gpiozero
+eel
+pynput
+speechrecognition

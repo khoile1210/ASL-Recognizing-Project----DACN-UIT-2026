@@ -1,0 +1,78 @@
+\section{Lý do chọn đề tài}
+ Trong đời sống hằng ngày, giao tiếp đóng vai trò quan trọng trong học tập, làm việc và hòa nhập xã hội. Tuy nhiên, đối với người khiếm thính hoặc người gặp khó khăn trong khả năng ngôn ngữ, việc giao tiếp với những người không biết ngôn ngữ ký hiệu vẫn còn nhiều hạn chế. Ngôn ngữ ký hiệu là phương tiện giao tiếp phổ biến của cộng đồng người khiếm thính, nhưng không phải ai cũng có khả năng hiểu và sử dụng loại ngôn ngữ này. Điều đó tạo ra khoảng cách trong quá trình trao đổi thông tin, đặc biệt trong các tình huống cần phản hồi nhanh như học tập, làm việc, hỗ trợ dịch vụ hoặc giao tiếp xã hội.
+
+Cùng với sự phát triển của trí tuệ nhân tạo, thị giác máy tính và các thiết bị nhúng, việc xây dựng một hệ thống có khả năng nhận diện cử chỉ tay và chuyển đổi sang văn bản hoặc âm thanh đã trở thành một hướng nghiên cứu có giá trị thực tiễn. Các công nghệ như OpenCV, TensorFlow, mô hình học sâu và Raspberry Pi cho phép triển khai hệ thống nhận diện với chi phí tương đối thấp, phù hợp với các mô hình thử nghiệm và ứng dụng hỗ trợ giao tiếp cơ bản.
+
+Từ những lý do trên, nhóm lựa chọn đề tài “Hệ thống nhận diện ngôn ngữ kí hiệu hỗ trợ giao tiếp cho người khiếm thính”. Đề tài hướng đến việc xây dựng một hệ thống có khả năng nhận diện một số ký hiệu cơ bản thông qua camera, xử lý dữ liệu bằng mô hình học máy/học sâu và trả về kết quả dưới dạng văn bản hoặc âm thanh. Bên cạnh đó, hệ thống cũng định hướng hỗ trợ chuyển đổi ngược từ văn bản hoặc giọng nói sang ký hiệu, nhằm tạo nền tảng cho một hệ thống giao tiếp hai chiều trong tương lai.
+
+\section{Các nghiên cứu liên quan}
+Trong những năm gần đây, nhiều công trình đã nghiên cứu việc ứng dụng trí tuệ nhân tạo và thị giác máy tính vào bài toán nhận diện ngôn ngữ ký hiệu. Các hướng tiếp cận phổ biến thường sử dụng camera để thu nhận hình ảnh bàn tay, sau đó áp dụng các kỹ thuật xử lý ảnh, trích xuất đặc trưng và mô hình học máy hoặc học sâu để phân loại ký hiệu. Một số nghiên cứu tập trung vào nhận diện ký hiệu tĩnh, trong khi các nghiên cứu khác mở rộng sang nhận diện cử chỉ động hoặc chuỗi ký hiệu theo thời gian.
+
+Một hướng nghiên cứu đáng chú ý là triển khai mô hình nhận diện trên các thiết bị nhúng như Raspberry Pi. Cách tiếp cận này có ưu điểm là chi phí thấp, nhỏ gọn và có khả năng triển khai trong môi trường thực tế. Tuy nhiên, hạn chế thường gặp là tài nguyên xử lý của thiết bị nhúng không cao, dẫn đến yêu cầu phải tối ưu mô hình, giảm độ trễ và cân bằng giữa độ chính xác với tốc độ xử lý.
+
+Bên cạnh đó, một số nghiên cứu sử dụng OpenCV để xử lý ảnh đầu vào, nhận diện vùng bàn tay và trích xuất đặc trưng trước khi đưa vào mô hình phân loại. Các nghiên cứu sử dụng TensorFlow hoặc các framework học sâu khác thường đạt hiệu quả tốt hơn khi có bộ dữ liệu đủ lớn và được chuẩn hóa phù hợp. Tuy nhiên, bài toán nhận diện ngôn ngữ ký hiệu vẫn còn nhiều thách thức như sự khác biệt về góc quay, ánh sáng, hình dạng bàn tay, tốc độ thực hiện ký hiệu và sự đa dạng giữa các người dùng.
+
+Từ việc khảo sát các công trình liên quan, nhóm nhận thấy cần xây dựng một hệ thống có khả năng kết hợp giữa thiết bị nhúng và server xử lý nhằm tận dụng ưu điểm của cả hai phía. Raspberry Pi đảm nhận vai trò thu nhận dữ liệu và tương tác với người dùng, trong khi server đảm nhận phần xử lý mô hình học máy/học sâu. Cách triển khai này giúp hệ thống linh hoạt hơn, đồng thời tạo điều kiện để mở rộng mô hình nhận diện và tối ưu hiệu năng trong các giai đoạn tiếp theo.
+
+
+\section{Mục tiêu, đối tượng và phạm vi nghiên cứu}
+\subsection{Mục tiêu nghiên cứu}
+\label{sec:MucTieu}
+Mục tiêu tổng quát của đề tài là xây dựng hệ thống hỗ trợ giao tiếp cho người khiếm thính thông qua nhận diện ngôn ngữ ký hiệu và chuyển đổi sang ngôn ngữ thông thường. Hệ thống hướng đến khả năng nhận diện một số ký hiệu cơ bản từ cử chỉ tay, sau đó hiển thị kết quả dưới dạng văn bản hoặc phát ra âm thanh tương ứng. Ngoài ra, đề tài cũng định hướng hỗ trợ chuyển đổi từ văn bản hoặc giọng nói sang ký hiệu để phục vụ giao tiếp hai chiều.
+
+Các mục tiêu cụ thể bao gồm: khảo sát các phương pháp nhận diện ngôn ngữ ký hiệu; thu thập và chuẩn hóa dữ liệu; xây dựng mô hình nhận diện dựa trên học máy/học sâu; triển khai chương trình thu nhận dữ liệu trên Raspberry Pi; xây dựng cơ chế trao đổi dữ liệu giữa Raspberry Pi và server; đánh giá hệ thống dựa trên độ chính xác, tốc độ phản hồi và khả năng hoạt động trong các điều kiện thử nghiệm khác nhau.
+
+\subsection{Đối tượng nghiên cứu}
+\label{sec:DoiTuong}
+Đối tượng nghiên cứu của đề tài bao gồm ngôn ngữ ký hiệu, dữ liệu hình ảnh cử chỉ tay, các mô hình học máy/học sâu phục vụ nhận diện hình ảnh, thiết bị Raspberry Pi, camera USB, micro, loa, màn hình hiển thị và cơ chế truyền nhận dữ liệu giữa thiết bị người dùng với server. Ngoài ra, đề tài cũng nghiên cứu các công cụ hỗ trợ như OpenCV, TensorFlow và các phương pháp chuẩn hóa dữ liệu nhằm nâng cao chất lượng nhận diện.
+\subsection{Phạm vi nghiên cứu}
+\label{sec:PhamVi}
+Trong phạm vi đồ án, hệ thống tập trung vào nhận diện các ký hiệu và từ ngữ cơ bản, phục vụ các tình huống giao tiếp đơn giản trong đời sống hằng ngày. Đề tài chưa hướng đến việc nhận diện đầy đủ toàn bộ ngôn ngữ ký hiệu hoặc xử lý hoàn chỉnh các câu dài, phức tạp và đa nghĩa. Hệ thống được xây dựng ở mức thử nghiệm, trong đó Raspberry Pi đóng vai trò thiết bị thu nhận và hiển thị kết quả, còn server đảm nhận quá trình xử lý mô hình.
+
+Phạm vi đánh giá của đề tài tập trung vào độ chính xác nhận diện, tốc độ phản hồi, khả năng truyền nhận dữ liệu và mức độ ổn định khi hệ thống hoạt động trong các điều kiện thử nghiệm khác nhau. Các tính năng nâng cao như dịch đa ngôn ngữ, tạo hoạt ảnh ký hiệu hoặc tối ưu hoàn toàn cho môi trường thực tế có thể được xem là hướng phát triển sau khi hoàn thiện nền tảng ban đầu.
+\section{Phương pháp nghiên cứu}
+\label{sec:PhuongPhap}
+Đề tài được thực hiện theo hướng kết hợp giữa nghiên cứu lý thuyết và triển khai thực nghiệm. Trước hết, nhóm tiến hành khảo sát các công trình liên quan đến nhận diện ngôn ngữ ký hiệu, xử lý ảnh, học máy, học sâu và triển khai hệ thống trên thiết bị nhúng. Từ đó, nhóm lựa chọn hướng tiếp cận phù hợp với mục tiêu và phạm vi của đồ án.
+
+Tiếp theo, nhóm thu thập dữ liệu từ các bộ dữ liệu có sẵn và các nguồn tham khảo về ASL, sau đó tiến hành phân tích, chọn lọc và chuẩn hóa dữ liệu. Quá trình chuẩn hóa nhằm đảm bảo dữ liệu đầu vào có định dạng phù hợp, giảm nhiễu và hỗ trợ mô hình học máy đạt hiệu quả tốt hơn trong quá trình huấn luyện.
+
+Sau giai đoạn chuẩn bị dữ liệu, nhóm xây dựng mô hình nhận diện ký hiệu sử dụng các kỹ thuật học máy/học sâu. Mô hình được huấn luyện, kiểm thử và điều chỉnh dựa trên kết quả thực nghiệm. Đồng thời, nhóm xây dựng chương trình trên Raspberry Pi để thu nhận hình ảnh từ camera, gửi dữ liệu đến server, nhận kết quả xử lý và hiển thị hoặc phát âm thanh phản hồi cho người dùng.
+
+Cuối cùng, nhóm tiến hành thực nghiệm hệ thống với các ký hiệu và từ ngữ cơ bản. Kết quả được ghi nhận và đánh giá dựa trên các tiêu chí như độ chính xác nhận diện, thời gian phản hồi, khả năng hoạt động của thiết bị và tính phù hợp của hệ thống đối với mục tiêu hỗ trợ giao tiếp cơ bản.
+\section{Các đóng góp chính của đề tài}
+\label{sec:DongGop}
+Đề tài đóng góp một mô hình hệ thống hỗ trợ giao tiếp cho người khiếm thính dựa trên sự kết hợp giữa Raspberry Pi, camera, server xử lý và mô hình học máy/học sâu. Hệ thống được thiết kế theo hướng chi phí thấp, dễ triển khai và có khả năng mở rộng.
+
+Bên cạnh đó, đề tài đề xuất quy trình xử lý gồm thu nhận dữ liệu cử chỉ, truyền dữ liệu đến server, nhận diện ký hiệu, chuyển đổi kết quả sang văn bản hoặc âm thanh và phản hồi lại cho người dùng. Quy trình này tạo nền tảng cho việc phát triển các hệ thống giao tiếp hai chiều giữa người khiếm thính và người không biết ngôn ngữ ký hiệu.
+
+Ngoài ra, đề tài cũng xây dựng cơ sở thực nghiệm ban đầu để đánh giá khả năng nhận diện, tốc độ xử lý và tính ổn định của hệ thống. Các kết quả này có thể được sử dụng làm nền tảng cho những nghiên cứu tiếp theo nhằm mở rộng bộ từ vựng, cải thiện độ chính xác và nâng cao khả năng ứng dụng trong môi trường thực tế.
+
+\section{Công bố khoa học và nội dung quan trọng}
+Dưới đây là một số thông số, nội dung quan trọng nhóm trích xuất được từ các bài báo, nghiên cứu khoa học nhóm dùng để tham khảo và so sánh:
+\begin{itemize}
+    \item Bridging Communication Gaps: Real‑Time Sign Language Translation Using Deep Learning and Computer Vision: Độ trễ trung bình của hệ thống (Average delay) khoảng 30ms/frame.
+    \item An Intelligent Real-Time System for Sentence-Level Recognition of Continuous Saudi Sign Language Using Landmark-Based Temporal Modeling: Thời gian máy tính cần để xử lý một khung hình từ lúc nhận ảnh cho đến khi đưa ra kết quả trên các hệ thống hiện đại tối ưu thường đạt mục tiêu <50ms
+    \item The waiting problem in AI products:
+        \begin{itemize}
+            \item Ngưỡng Doherty (400ms): Được xác định từ năm 1982, đây là ngưỡng mà người dùng cảm thấy hệ thống phản hồi đủ nhanh để họ duy trì luồng tư duy mà không cảm thấy phải "đợi" máy móc.
+            \item Ba ngưỡng của Jakob Nielsen:
+                \begin{itemize}
+                    \item 0,1 giây: Người dùng cảm thấy hệ thống phản hồi tức thì.
+                    \item 1 giây: Người dùng không cảm thấy gián đoạn luồng tư duy.
+                    \item 10 giây: Người dùng mất tập trung vào tác vụ hiện tại.
+                \end{itemize}
+        \end{itemize}
+\end{itemize}
+
+
+\section{Cấu trúc Đồ án chuyên ngành}
+\label{sec:CauTruc}
+Khóa luận với đề tài ``SIGN LANGUAGE RECOGNITION SYSTEMS ASSITING IN COMUNICATION SUPPORT SYSTEM FOR THE HEARING IMPAIRED'' được trình bày bao gồm 5 chương. Nội dung tóm tắt từng chương được trình bày như sau:
+\begin{itemize}
+    \item \textbf{Chương 1: Mở đầu.} ....
+    \item \textbf{Chương 2: Cơ sở lý thuyết.} ....
+    \item \textbf{Chương 3: Phương pháp thực hiện.}
+    \item \textbf{Chương 4: Thực nghiệm, đánh giá và thảo luận.}
+    \item \textbf{Chương 5: Kết luận và hướng phát triển.}
+...
+\end{itemize}

@@ -1,0 +1,19 @@
+Trong chương này, chúng tôi sẽ trình bày những gì mà khóa luận đã đạt được so với mục tiêu được đặt ra từ ban đầu khi bắt đầu thực hiện. Bên cạnh đó, chúng tôi cũng trình bày những hạn chế và đưa ra hướng phát triển kế tiếp của chúng tôi trong tương lai. \textit{(Viết lại câu để tránh bị đạo văn)}
+
+\section{Kết luận}
+Sau khi thực hiện đồ án chuyên ngành với đề tài HỆ THỐNG NHẬN DIỆN NGÔN NGỮ KÍ HIỆU HỖ TRỢ GIAO TIẾP CHO NGƯỜI KHIẾM THÍNH, chúng tôi đạt được một số kết quả sau:
+\begin{itemize}
+    \item Hệ thống đã hoàn thành được chức năng dịch 2 chiều cho ngôn ngữ kí hiệu bằng cách hết hợp mô hình AI có kiển trúc CNN-BiLSTM nhằm tối ưu nhận diện trong thời gian thực cùng với mô hình T5-Small cho bài toán kết nối các từ đơn lẻ thành 1 câu hoàn chỉnh.
+    \item Kết quả thực nghiệm cho thấy các chức năng đã hoạt động tốt, tuy nhiên kết quả vẫn phụ thuộc lớn vào các yếu tốt môi trường (ánh sáng, độ ồn,...) và tốc độ nhanh chậm của người sử dụng.
+\end{itemize}
+
+\section{Hạn chế}
+Trong quá trình thực hiện đồ án chuyên ngành này, chúng tôi gặp nhiều khó khăn trong việc loại bỏ các từ rác được dịch dựa trên các cử chỉ có nét tương đồng của từ muốn dịch. Tuy nhiên do vấn đề tốc độ thực hiện ngôn ngữ kí hiệu và hạn chế thiết bị, vấn đề trên vẫn chưa được giải quyết triệt để.
+Hoạt động trong môi trường thiếu sáng hoặc quá sáng là 1 thách thức lớn đối với hệ thống, việc phải cân bằng với tốc độ khiến chúng tôi phải đánh đổi bằng việc giới hạn thời gian xử lý phơi sáng khung hình, do đó nếu không ở môi trường độ sáng không thích hợp có thể khiến dữ liệu đầu vào bị mất mác, sai lệch.  
+
+\section{Hướng phát triển}
+Trong tương lai chúng tôi có một số dự định được đề ra như sau:
+\begin{itemize}
+    \item Sử dụng dữ liệu ngôn ngữ kí hiệu từ người dùng để học tăng cường cho mô hình AI nhằm gia tăng độ chính xác, giảm bớt tình trạng overfitting.
+    \item Có thể áp dụng chức năng Sign-to-Text để áp dụng vào hệ thống điều khiển thông minh bằng ngôn ngữ kí hiệu.
+\end{itemize}

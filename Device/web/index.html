@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASL Translator System</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Fira+Code&display=swap" rel="stylesheet">
+    <script type="text/javascript" src="/eel.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="top-bar">
+            <div class="logo">
+                <span class="dot pulse"></span> ASL Translator System
+            </div>
+            <div class="controls">
+                <button onclick="togglePanel('log-panel')">ON/OFF Terminal</button>
+                <button onclick="togglePanel('result-panel')">ON/OFF Result</button>
+            </div>
+        </header>
+
+        <main class="video-section">
+            <div class="video-container">
+                <img id="video-feed" src="" alt="Camera Feed / Video Offline" style="display: none;">
+                <video id="video-player" controls autoplay muted style="display: none;" onended="reset_video_screen()"></video>
+                <div id="no-signal" class="signal-text">
+                    <span>CAMERA IS OFF</span>
+                </div>
+                <div id="loading-signal" class="signal-text" style="display: none;">
+                    <span>LOADING VIDEO...</span>
+                </div>
+                <div id="overlay-text" class="signal-text" style="display: none;">
+                    example
+                </div>
+            </div>
+        </main>
+
+        <section class="text-section">
+            <div id="log-panel" class="panel">
+                <div class="panel-header">
+                    <span>>_ Terminal (System Logs)</span>
+                </div>
+                <div class="panel-body" id="log-box"></div>
+            </div>
+
+            <div id="result-panel" class="panel result-theme">
+                <div class="panel-header">
+                    <span>✨ Translation Result</span>
+                </div>
+                <div class="panel-body result-body">
+                    <p id="result-text" class="placeholder-text">Waiting for signal...</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+
+
+</body>
+</html>

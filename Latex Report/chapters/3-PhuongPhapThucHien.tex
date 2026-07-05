@@ -1,0 +1,151 @@
+Thực hiện xây dựng hệ thống dịch ngôn ngữ kí hiệu 2 chiều gồm Sign-to-Text và Text-to-Sign. Hệ thống sử dụng kết hợp model AI gồm ASL Model (tự train) và T5-Small để dịch từ, câu từ ngôn ngữ kí hiệu. Bên cạnh đó, sử dụng thêm thư viện Spacy dể xử lý ngôn ngữ tự nhiên (NLP) chuyển ngôn ngữ thông thường thành chuỗi các gloss dùng cho ngôn ngữ kí hiệu. 
+
+\section{Kiến trúc hệ thống}
+\begin{itemize}
+\item Hệ thống bao gồm 1 thiết bị Raspberry Pi 4 chịu trách nhiệm ghi nhận và gửi dữ liệu thô (hình ảnh và văn bản) và 1 Cloud Server chịu trách nhiệm tính toán và xử lý chính.
+    \begin{itemize}
+                    \item Server: có chức năng xử lý hình ảnh, trích xuất các landmark bằng OpenCV và MediaPipe cùng với việc sử dụng lần lượng ASL AI Model và T5-Small Model để nhận diện từ, câu sau đó trả kết quả về Raspberry Pi.
+                    \item Raspberry Pi: Được trang bị USB Camera, Microphone, màn hình cùng với các nút bấm. Raspberry Pi nhận dữ liệu từ các thiết bị ngoại vi, gửi dữ liệu lên Server và chờ kết quả.
+                \end{itemize}
+\item Sơ đồ:
+\begin{figure}[!h] 
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/architecture.drawio.png}
+    \caption{Luồng dữ liệu Text-to-Sign}
+    \label{fig:text-to-sign}
+\end{figure}
+\FloatBarrier 
+\end{itemize}
+
+\section{Luồng dữ liệu}
+\subsection{Sign to Text}
+\begin{itemize}
+\item Mô tả: 
+    \begin{itemize}
+        \item Thu nhận và đóng gói khung hình (tại Raspberry Pi): 
+        \begin{itemize}
+            \item Đầu vào: Hình ảnh độ phân giải 480x320 được chụp liên tục từ USB Camera.
+            \item Xử lý: Từng khung hình được OpenCV trích xuất, nén thành dạng JPEG (chất lượng 60\%). Sau đó hình ảnh và timestamp được ghép vào gói tin có cấu trúc \textit{struct.pack("!q", ...)}. Kế đó, gói tin được gửi đến Server thông qua Websockets.
+            \item Phân tích gói tin:
+            \begin{itemize}
+                \item Kiểu dữ liệu: Chuỗi Bytes.
+                \item Kích thước: 8 Bytes cho phần Header chứa timestamp cộng với độ dài dữ liệu của hình ảnh (khoảng 10-50KB).
+            \end{itemize}
+        \end{itemize}
+        \item Tiền xử lý dữ liệu và trích xuất landmarks (Tại Server):
+        \begin{itemize}
+            \item Đầu vào: Gói tin nhị phân lấy từ hàng đợi \textit{frame\_mp\_queue} - nơi chứa các gói tin được gửi từ Raspberry Pi.
+            \item Xử lý: Giải mã và tăng cường độ tương phản ảnh bằng OpenCV, sau đó trích xuất tạo độ (x,y,z) của các landmarks sử dụng MediaPipe (Pose, Hands). Chuỗi tọa độ các điểm được làm phẳng, chuẩn hóa, làm mịn bằng Savgol và tính toán chỉ số vận tốc, gia tốc.
+            \item Đầu ra: Khối dữ liệu Numpy Array kích thước (30, 681) chứa tọa độ landmarks và đặc trưng chuyển động của 30 khung hình. 
+        \end{itemize}
+        \item Suy luận ngôn ngữ kí hiệu bằng ASL Model (Tại Server):
+        \begin{itemize}
+            \item Đầu vào: Mảng dữ liệu Numpy Array kích thước (30, 681) ở bước trước.
+            \item Xử lý: Mảng được mở rộng thêm 1 chiều thành (1, 30, 681) và đưa vào ASL Model.
+            \item Đầu ra: Kết quả dự đoán của ASL Model là 1 từ (ví dụ: train) và độ tin cậy của nó (confidence).
+        \end{itemize}
+        \item Dịch chuỗi các gloss thành câu ngôn ngữ tự nhiên bằng T5-Small Model (Tại Server):
+        \begin{itemize}
+            \item Đầu vào: Dãy nhiều gloss được xử lý trong 1 phiên xử lý (ví dụ: ['where','train']).
+            \item Xử lý: Khi nhận được tín hiệu END\_SESSION từ Raspberry Pi, dãy các gloss dược đưa vào T5-Small Model để dự đoán thành câu tiếng anh ngôn ngữ tự nhiên hoàn chỉnh. Câu này được đóng gói vào 1 JSON Payload và gửi về Raspberry Pi.
+            \item Đầu ra: JSON Payload chứa câu tiếng anh hoàn chỉnh và các chỉ số về thời gian liên quan.
+        \end{itemize}
+        \item Cập nhật dữ liệu trên Raspberry Pi:
+        \begin{itemize}
+            \item Đầu vào: JSON Payload được gửi từ Server.
+            \item Xử lý: Trích xuất lấy câu tiếng anh hoàn chỉnh và cập nhật lên giao diện người dùng. Đồng thời, văn bản được chuyển thành âm thanh và phát ra loa bằng thư viện \textit{gTTS} và \textit{ pygame}.
+        \end{itemize}
+    \end{itemize}
+\item Sơ đồ:
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/SigntoText.png}
+    \caption{Luồng dữ liệu Sign-to-Text}
+    \label{fig:SigntoText}
+\end{figure}
+\end{itemize}
+\FloatBarrier
+
+\subsection{Text to Sign}
+\begin{itemize}
+\item Mô tả:
+    \begin{itemize}
+        \item Ghi nhận giọng nói và nhận diện (Tại Raspberry Pi):
+        \begin{itemize}
+            \item Đầu vào: Tín hiệu âm thanh ghi nhận từ Microphone.
+            \item Xử lý: Thư viện \textit{speech\_recognition} lắng nghe âm thanh  và đẩy dữ liệu lên Google API để nhận diện (Speech-to-Text). Sau đó văn bản được đóng gói vào 1 JSON Payload cùng với timestamp và gửi đến Server thông qua Websockets.
+            \item Đầu ra: Chuỗi văn bản được đóng gói vào 1 JSON Payload.
+        \end{itemize}
+        \item Chuyển đổi văn bản thông thường thành chuỗi Glosses (Tại Server):
+        \begin{itemize}
+            \item Đâu vào: Câu tiếng anh nhận được từ WebSockets.
+            \item Xử lý: \textit{NLP Spacy} chuyển các từ về dạng nguyên bản, đồng thời loại bỏ các từ không cần thiết chỉ giữ lại chuỗi các gloss đặc trưng cho ngôn ngữ kí hiệu.
+            \item Đầu ra: 1 mảng bao gồm các gloss.
+        \end{itemize}
+        \item Truy xuất và ghép video (Tại Server):
+        \begin{itemize}
+            \item Đầu vào: Mảng các gloss được xủ lý từ bước trước.
+            \item Xử lý: Dựa vào danh sách, Server tìm kiếm các file .mp4 trong thư mục gloss\_video/. OpenCV đọc từng video, đồng bộ lại độ phân giải khung hình theo video đầu tiên. Sau đó, ffmpeg được gọi dưới dạng một subprocess để nối (merge) các video này lại và nén mã hóa VP8 (không có âm thanh, định dạng pixel yuv420p). Cuối cùng được gửi về Raspberry Pi thông qua WebSockets.
+            \item Đầu ra: 1 video .mp4 được ghép từ các video đại diện cho các gloss.
+        \end{itemize}
+        \item Nhận video và cập nhật lên giao diện (Tại Raspberry Pi):
+        \begin{itemize}
+            \item Đầu vào: File video .mp4 nhận được từ Server.
+            \item Xử lý: Raspberry Pi tiếp nhận, lưu thẳng thành file tạm sign\_interpretation.webm trên ổ đĩa, sau đó kích hoạt hàm eel.play\_video\_file() để hiển thị video lên giao diện người dùng.
+        \end{itemize}
+    \end{itemize}
+\item Sơ đồ:
+    \begin{figure}[!h]
+        \centering
+        \includegraphics[width=0.75\linewidth]{img/Textosign.png}
+        \caption{Luồng dữ liệu Text-to-Sign}
+        \label{fig:SigntoText}
+    \end{figure}
+    \end{itemize}
+    \FloatBarrier
+\section{ASL AI Model}
+\begin{itemize}
+\item Lý do chọn Kiến trúc CNN-BiLSTM: Chọn kiến trúc CNN-BiLSTM là để giải quyết bản chất của việc nhận diễn ngôn ngữ kí hiệu là cử chỉ (Posture) và chuyển động (Motion). Các lớp CNN (Conv1D) giúp mô hình AI có thể lọc được mối quan hệ giữa các bộ phận như ngón tay, bàn tay,... Trong khi đó, BiLSTM là kiến trúc có bộ nhớ dài, giúp phân tích chuyển đổng động theo thời gian, cơ chế Bidirectional giúp mô hình có khả năng học dữ liệu theo cả 2 chiều giúp tăng độ chính xác.
+\item Tính phù hợp: CNN (Conv1D) xử lý đặc trưng không gian, mối quan hệ giữa các điểm (landmark) trong mỗi khung hình, trong khi BiLSTM giúp phân tích chuỗi chuyển động, mỗi quan hệ giữa các điểm trong 30 khung hình nhờ bộ nhớ dài hạn.
+\item So sánh với các kiến trúc khác:
+    \begin{table}[h]
+    \centering
+    \caption{So sánh các kiến trúc mô hình}
+    \label{tab:model_comparison}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabularx}{\textwidth}{l l l}
+        \toprule
+        \textbf{Kiến trúc} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\ 
+        \midrule
+        CNN-BiLSTM & Cân bằng tốt tính không gian và thời gian. & Cần chuẩn hóa dữ liệu kỹ lưỡng. \\ \addlinespace
+        CNN đơn thuần & Xử lý tốt ảnh không gian tốt. & Không hiểu tính tuần tự của ký hiệu. \\ \addlinespace
+        LSTM đơn thuần & Xử lý tốt chuỗi thời gian. & Khó trích xuất đặc trưng không gian phức tạp. \\ \addlinespace
+        Transformer & Khả năng học phụ thuộc xa tốt. & Rất nặng, đòi hỏi tài nguyên tính toán lớn. \\ \addlinespace
+        3D-CNN & Học đặc trưng không gian-thời gian trực tiếp. & Đòi hỏi GPU mạnh, kích thước model lớn. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+    \item Kiến trúc:
+    \begin{figure}[!h]
+        \centering
+        \includegraphics[width=0.75\linewidth]{img/asl_model_architecture.png}
+        \caption{Kiến trúc ASL Model}
+        \label{fig:proposed-system}
+    \end{figure}
+    
+\end{itemize}
+\FloatBarrier
+
+\section{T5-Small Model}
+\begin{itemize}
+\item Lí do chọn model T5-Small: là vì sự cân bằng tối ưu cho hệ thống của: kiến trúc Encoder-Decoder mạnh mẽ, kết hợp với dung lượng tham số nhỏ giúp đảm bảo tốc độ phản hồi tức thời theo thời gian thực trên hạ tầng Server hạn chế tài nguyên mà vẫn giữ được độ chính xác cao về ngữ pháp.
+\item Tính phù hợp: Ngôn ngữ kí hiệu (ASL) sử dụng cấu trúc ngữ pháp rút gọn (gloss), T5-Small Model có chức năng chuyên dụng cho tác vụ Text-to-Text nhưng với số lượng tham số nhỏ giúp giúp hệ thống dịch chuỗi các gloss thành câu hoàn chỉnh tốt và đảm bảo độ trễ phù hợp cho điều kiện hiệu năng phần cứng thấp. 
+\item Kiến trúc:
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.75\linewidth]{img/t5_architecture.png}
+    \caption{Kiến trúc T5-Small Model}
+    \label{fig:t5_architecture}
+\end{figure}
+\end{itemize}
+\FloatBarrier

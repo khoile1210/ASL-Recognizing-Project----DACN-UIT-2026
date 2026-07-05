@@ -1,0 +1,491 @@
+Tiến hành triển khai hệ thống với server được tạo trên môi trường Google Cloud Platform nhằm tần dụng phần cứng ưu việt của các VM Instance. Tại phân này, nhóm sẽ thực hiện triển khai hệ thống, thực nghiệm các chức năng và thu thập, đánh giá hiệu năng, độ chính xác của hệ thống. 
+
+
+\section{Chuẩn bị dữ liệu}
+Nhóm sử sử dụng tập dữ liệu MS-ASL có sẵn của Microsoft, đây là tập dữ liệu chuẩn quốc tế với quy mô lớn, các ký hiệu được ghi lại bởi nhiều người và tốc độ tay khác nhau giúp mô hình có thể nhận diện được các động tác phức tạp khác nhau. Quá trình trích xuất diễn ra qua các bước sau:
+    \begin{itemize}
+        \item Trích xuất dữ liệu từ dataset, mỗi dữ liệu có dạng:
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/sample_dataset.png}
+                \caption{dataset sample}
+                \label{fig:sample_dataset}
+            \end{figure}
+            \FloatBarrier
+        \item Sử dụng công cụ yt-dlp và ffmpeg để tải video thông qua \textit{url} và cắt đúng khoảng thời gian từ \textit{start\_time} đến \textit{end\_time} bằng lệnh sau:
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/yt-dlp_videodownload.png}
+                \caption{Lệnh cmd tải video}
+                \label{fig:yt-dlp_videodownload}
+            \end{figure}
+            \FloatBarrier
+        \item Với từng video, các khung hình được trích xuất landmarks bằng hand\_landmarker.task và pose\_landmarker.task của MediaPipe, kết hợp với kĩ thuật DeepZoom cho vùng bàn tay, cô lập vùng quan tâm (\ac{roi}) trong trường hợp nhằm trích xuất tối đa các landmarks cần thiết.
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/declare_landmarker_tasks.png}
+                \caption{Khai báo các landmarkers tasks}
+                \label{fig:declare_landmarker_tasks}
+            \end{figure}
+            \FloatBarrier
+        \item Chuẩn hóa không gian dữ liệu: Lấy điểm giữa 2 vai làm gốc tọa độ (0, 0), các điểm còn lại di chuyển tính tiến về tọa độ tương đối với gốc. Giá trị tọa độ của các điểm được chia cho khoảng cách giữa 2 vai nhằm chuẩn hóa khoảng cách các điểm, tránh tình trạng dữ liệu bị ảnh hưởng bởi khoảng cách của người dùng so với camera. 
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/Normalization_data.png}
+                \caption{Chuẩn hóa không gian dữ liệu}
+                \label{fig:Normalization_data}
+            \end{figure}
+        \item Làm mịn dữ liệu bằng Savgol Filter.
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/Savgol.png}
+                \caption{Hàm làm mịn dữ liệu}
+                \label{fig:Savgol}
+            \end{figure}
+            \FloatBarrier
+        \item Tính toán các thông số vận tốc và gia tốc đối với mỗi 30 frame bằng cách tính sựa biến thiên biến thiên vị trí, vận tốc so với frame trước đó (frame đầu giá trị vận tốc và gia tốc đều bằng không 0), dựa vào các thông số này mô hình AI có thể nhận biết được tốc độ di chuyển nhanh chậm của các bộ phận.
+            \begin{gather*}
+                V_t = S_t - S_{t-1} \\
+                A_t = V_t - V_{t-1}
+            \end{gather*}
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/dynamic_features.png}
+                \caption{Tính toán vận tốc, gia tốc}
+                \label{fig:dynamic_features}
+            \end{figure}
+            \FloatBarrier
+        \item Mỗi đơn vị dữ liệu cuối cùng là tập hơp dữ liệu được trích xuất từ 30 khung hình, có kích thước (30, 681), mỗi frame có cấu trúc dữ liêu như sau:
+            \begin{table}[h]
+                \centering
+                \renewcommand{\arraystretch}{1.5}
+                \begin{tabularx}{\textwidth}{l l X}
+                \toprule
+                \textbf{Thành phần} & \textbf{Vị trí (độ dài)} & \textbf{Mô tả} \\ 
+                \midrule
+                Pose Landmarks & $0 - 98$ ($99$) & Tọa độ 33 điểm landmarks cơ thể được làm phẳng ($x_1, y_1, z_1, x_2, y_2, z_2, \dots$) \\ 
+                Left Hand Landmarks & $99 - 161$ ($63$) & Tọa độ 21 điểm landmarks tay trái được làm phẳng \\ 
+                Right Hand Landmarks & $162 - 224$ ($63$) & Tọa độ 21 điểm landmarks tay phải được làm phẳng \\ 
+                Confidences & $225 - 226$ ($2$) & Chỉ số tin cậy của tay trái ($225$) và tay phải ($226$). \\ 
+                Velocity ($V_t$) & $227 - 453$ ($227$) & Chỉ số vận tốc của các landmark được tính bằng chỉ số biến thiên vị trí của các điểm so với frame trước đó \\ 
+                Acceleration ($A_t$) & $454 - 680$ ($227$) & Chỉ số gia tốc của các landmark được tính là chỉ số biến thiên vận tốc của các điểm so với frame trước đó \\ 
+                \bottomrule
+                \end{tabularx}
+                \caption{Cấu trúc dữ liệu landmarks và chỉ số động học}
+            \end{table}
+            \FloatBarrier
+        \item Trực quan hóa dữ liệu.
+            \begin{figure}[!h]
+                 \centering
+                 % Ảnh thứ nhất
+                 \begin{subfigure}[b]{0.45\textwidth}
+                     \centering
+                     \includegraphics[height=5cm, width=\textwidth]{img/non_process_frame.png}
+                     \caption{Ảnh chưa xử lý}
+                     \label{fig:non_process_frame}
+                 \end{subfigure}
+                 \hfill
+                 \begin{subfigure}[b]{0.45\textwidth}
+                     \centering
+                     \includegraphics[height=5cm, width=\textwidth]{img/processed_frame.png}
+                     \caption{Dữ liệu đã xử lý}
+                     \label{fig:processed_frame}
+                 \end{subfigure}
+                 
+                 \caption{Trực quan hóa dữ liệu}
+                 \label{fig:visualizing_data}
+            \end{figure}
+            \FloatBarrier
+    \end{itemize}
+\section{Chuẩn bị ASL Model}
+Tiến hành train mô hình với kiến trúc kết hợp giữa CNN và BiLSTM qua 2 giai đoạn train thô và fine tuning để tôi ưu hóa khả năng nhận diện của mô hình.
+\begin{itemize}
+    \item Train thô: Khởi tạo model, học dữ liệu từ dataset.
+        \begin{itemize}
+    \item Hyperparameters:
+        \end{itemize}
+        \begin{table}[h]
+            \centering
+            \caption{Hyperparameter lần 1}
+            \label{tab:hyperparameters_1}
+            \begin{tabular}{|c|c|}
+                \hline
+                \textbf{Hyperparameter} & \textbf{Value} \\ \hline
+                BATCH\_SIZE & 32 \\ \hline
+                EPOCHS & 100 \\ \hline
+                LEARNING\_RATE & 0.001 \\ \hline
+                EARLY\_STOPPING\_PATIENCE & 15 \\ \hline
+                REDUCE\_LR\_PATIENCE & 5 \\ \hline
+                REDUCE\_LR\_FACTOR & 0.5 \\ \hline
+                MIN\_LR & 0.000001 \\ \hline
+            \end{tabular}
+        \end{table}
+    \item Kết quả:
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/train_results_first.png}
+            \caption{Kết quả train lần 1}
+            \label{fig:train_results_first}
+        \end{figure}
+        
+    \item Fine Tuning: Học lại dữ liệu từ dataset với tốc độ (Leaning Rate) nhỏ để model có thể nắm được các chi tiết một cách chính xác hơn.
+        \begin{itemize}
+            \item Hyperparameters:
+                \end{itemize}
+                \begin{table}[!h]
+                    \centering
+                    \caption{Hyperparameter lần 2}
+                    \label{tab:hyperparameters_2}
+                    \begin{tabular}{| c|c|}
+                        \hline
+                        \textbf{Hyperparameter} & \textbf{Value} \\ \hline
+                        BATCH\_SIZE & 32 \\ \hline
+                        EPOCHS & 100 \\ \hline
+                        LEARNING\_RATE & 0.0001 \\ \hline
+                        EARLY\_STOPPING\_PATIENCE & 15 \\ \hline
+                        REDUCE\_LR\_PATIENCE & 5 \\ \hline
+                        REDUCE\_LR\_FACTOR & 0.5 \\ \hline
+                        MIN\_LR & 0.000001 \\ \hline
+                    \end{tabular}
+                \end{table}
+                \FloatBarrier
+            \item Kết quả:
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/train_results_second.png}
+                    \caption{Kết quả train Fine Tuning}
+                    \label{fig:train_results_second}
+                \end{figure}
+                \FloatBarrier
+            \item Đánh giá bằng Confusion Matrix:
+                \begin{table}[h]
+                    \centering
+                    \caption{Kết quả đánh giá bằng Confusion Matrix}
+                    \label{tab:confusion_matrix_report}
+                    \begin{tabular}{lccc}
+                        \toprule
+                        & \textbf{ Precision } & \textbf{ Recall } & \textbf{ F1-Score } \\ 
+                        \midrule
+                        Accuracy & & & 0.88 \\
+                        Macro Average & 0.87 & 0.89 & 0.88 \\
+                        Weighted Average & 0.89 & 0.88 & 0.88 \\
+                        \bottomrule
+                    \end{tabular}
+                \end{table}
+                \FloatBarrier
+        \end{itemize}
+
+\section{Chuẩn bị T5-Small Model}
+\begin{itemize}
+    \item Để thực hiện khả năng chuyển chuỗi các gloss thành câu hoàn chỉnh theo ngôn ngữ thông thường, nhóm chọn sử dụng mô hình AI T5-Small. Thay vì sử dụng mô hình nguyên bản của Google, nhóm tiến hành Fine-Tunning với bộ hơn 3400 câu được lập nên từ các gloss được train trong ASL Model. 
+    \item Kết quả train:
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/t5_loss_chart.png}
+            \caption{Kết quả train T5-Small}
+            \label{fig:t5_loss_chart}
+        \end{figure}
+        \FloatBarrier
+    \item Kết quả đánh giá với bộ 70 câu độc lập với các tiêu chí đánh giá như sau: 
+        \begin{itemize}
+            \item BLEU Score (Bilingual Evaluation Understudy): Đo lường độ chính xác (Precision) bằng cách so sánh độ khớp giữa kết quả và dữ liệu mẫu.
+            \item ROUGE-L Score (Recall-Oriented Understudy for Gisting Evaluation): Đo lường độ bao phủ (Recall) bằng cách tính toán xem có bao nhiêu từ trong dữ liệu mẫu được AI nhớ và dịch lại.
+            \item Tốc độ: Thời gian trung bình để dịch 1 chuỗi gloss thành câu ngôn ngữ tự nhiên. Đây là chỉ số quan trọng trong hệ thống dịch ngôn ngữ kí hiệu của nhóm. Tuy nhiên chỉ số này có thể thay đổi và cải thiện bằng cách cải thiện chất lượng phần cứng (CPU, GPU).
+        \end{itemize}
+        \begin{table}[htbp]
+        \centering
+        \caption{Kết quả đánh giá T5-Small Model}
+        \label{tab:ket_qua_test}
+        \begin{tabular}{lc}
+            \toprule
+            \textbf{Chỉ số / Thống kê} & \textbf{Giá trị} \\
+            \midrule
+            Số lượng câu test & 70 \\
+            BLEU Score & 82.09\% \\
+            ROUGE-L & 93.48\% \\
+            Tốc độ & 242.86 ms/câu \\
+            \bottomrule
+            \end{tabular}
+        \end{table}
+\end{itemize}
+
+
+\section{Triển khai Server}
+Server được thiết kế theo mô hình xử lý bất đồng bộ đa tầng, áp dụng giải thuật Producer-Consumer hoạt động dựa trên 2 hàng đợi frame\_mp\_queue và result\_mp\_queue giúp tận dụng tài nguyên và đảm bảo tốc độ xử lý theo thời gian thực với độ trễ thấp. Chương trình được chia thành 3 lớp như sau:
+\begin{itemize}
+    \item Luồng Websocket: Chạy trên luồng chính (Main Process) thực hiện nhận tín hiệu và dữ liệu từ Raspberry Pi thông qua các domain /stream, /control liên tục giúp giao tiếp không bị gián đoạn. 
+    \begin{itemize}
+        \item Dữ liệu được nhận từ domain /stream được giải mã và đưa vào frame\_mp\_queue để chờ xử lí. 
+        \item Tín hiệu nhận từ domain /control điều khiển hành động của Server với 3 chức năng chính:
+        \begin{itemize}
+            \item START\_SESSION: Tín hiệu điều khiển báo hiệu cho server chuẩn bị bắt đầu luồng nhận các frame từ Raspberry Pi. Tại đây, các thuộc tính của 1 phiên làm việc được khởi tạo (ở lần đầu) hoặc đặt lại để đảm bảo không bị lỗi hoặc sai lệch dữ liệu trong quá trình xử lý. 
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/clear_session_data_when_start.png}
+                    \caption{Dọn dẹp dữ liệu phiên làm việc}
+                    \label{fig:clear_session_data_when_start}
+                \end{figure}
+                \FloatBarrier
+            \item END\_SESSION: Dừng nhận khung hình, áp dụng cơ chế thống nhất số lượng khung hình được gửi đi với Raspberry Pi để đợi đủ khung hình, đảm bảo tính toàn vẹn của dữ liệu. Kết hợp với cơ chế timeout tránh luồng bị treo quá lâu.
+                \begin{figure}[[!h]]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/server_endsession_signal;.png}
+                    \caption{Cơ chế đảm bảo toàn vẹn dữ liệu}
+                    \label{fig:server_endsession_signal}
+                \end{figure}
+                \FloatBarrier
+            \item SPEECH\_TEXT: Nhận và dịch văn bản sang chuỗi gloss bắng thư việc \textit{spacy}, truy xuất các videos cho từng gloss và ghép lại bằng công cụ \textit{ffmpeg} sau đó được gửi trả về Server.
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/spacy_nlp.png}
+                    \caption{Xử lý NLP băng Spacy}
+                    \label{fig:spacy_nlp}
+                \end{figure}
+                \FloatBarrier
+        \end{itemize}
+    \end{itemize}
+    
+    \item Luồng xử lý ASL: Chạy trên một tiến trình con (Subprocess), tại đây các gói tin từ hàng đợi frame\_mp\_queue. Quá trình này bao gồm các bước sau:
+        \begin{itemize}
+            \item Tiền xử lý hình ảnh: tăng cường chất lượng hình ảnh, trích xuất landmarks tạo thành chuỗi numpy (độ dài 227).
+            \item Nội suy và làm mịn chuỗi landmarks bằng Savgol filter.
+            \item Tính toán các chỉ số vận tốc, gia tốc và nối vào sau chuỗi numpy (độ dài 681).
+            \item Suy luận bằng ASL Model: Tích đủ dữ liệu của 30 frames (kích thước: 30, 681) đưa vào mô hình suy luận ra gloss. Nếu confidence của lượt dự doán lớn hơn 80\%, kết quả (theo từ đơn) sẽ được đẩy vào hàng đợi result\_mp\_queue để xử lý bước tiếp theo.
+        \end{itemize}
+    \item Luồng worker bất đồng bộ: Được chạy bất đồng bộ trên luồng chính (Main Process), có chức năng chờ kết quả từ trong hàng đợi result\_mp\_queue và cập nhật các chỉ số, thuộc tính của phiên kết nối (định danh cho Raspberry Pi).
+\end{itemize}
+    
+\section{Triển khai Raspberry Pi}
+Raspberry Pi được thiết kế theo mô hình xử lý bất đồng bộ, đa luồng đồng thời, toàn bộ chương trình được chia nhỏ ra thành các worker độc lập đảm nhận các nhiệm vụ khác nhau, đồng thời quản lý dữ liệu bằng 2 hàng đợi (queue) là packet\_queue và control\_queue giúp chương trình hoạt động một cách hiệu quả bằng cách giảm thiểu thời gian chờ giữa các chức năng.
+    \begin{figure}[!h]
+        \centering
+        \includegraphics[width=0.75\linewidth]{img/asyncio_declare_workers.png}
+        \caption{Khởi chạy các workers bất đồng bộ bằng Asyncio}
+        \label{fig:asyncio_declare_workers}
+    \end{figure}
+    \FloatBarrier
+\begin{itemize}
+    \item Luồng giao diện: Được khởi tạo và chạy độc lập với chương trình chính bằng cách tạo 1 luồng (Thread) riêng biệt sử dụng thư viện \textit{threading}. Luồng này có vai trò tạo ra giao diện web sử dụng thư viện \textit{Eel}.
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/UI.png}
+            \caption{Giao diện}
+            \label{fig:UI}
+        \end{figure}
+        \FloatBarrier
+    \item Capture Worker: Luồng này được điều khiển bởi cờ \textit{is\_sending}. Khi được kịch hoạt (is\_sending = True), luồng worker này liên tục dùng \textit{cv2} đọc và encode khung hình về dạng ảnh JPG để giảm tải cho băng thông. Kế tiếp, ảnh đã được encode được đóng gói vào 1 packet với header chứa timestamp là thời gian tại thời điểm đó.
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/pi_capture_worker.png}
+            \caption{Luồng camera}
+            \label{fig:pi_capture_worker}
+        \end{figure}
+        \FloatBarrier
+    \item Send\_worker: Có chức năng đợi và lấy các packet trong \textit{packet\_queue} để gửi tới domain /stream trên Server.
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/send_worker.png}
+            \caption{Luồng Send\_worker}
+            \label{fig:send_worker}
+        \end{figure}
+        \FloatBarrier
+    \item Luồng nhận tín hiệu từ nút vật lý: Khởi tạo các luồng lắng nghe tín hiệu từ các nút qua lớp Button của thư viện \textit{gpiozero}. Khi nút được nhấn, các tín hiệu điều khiển (START\_SESSION, END\_SESSION, SPEECH\_INPUT) được gửi đến luồng \textit{control\_worker}.
+        \begin{figure}[!h]
+            \centering
+            \includegraphics[width=0.75\linewidth]{img/listen_button_worker.png}
+            \caption{Luồng lắng nghe các nút vật lý}
+            \label{fig:listen_button_worker}
+        \end{figure}
+        \FloatBarrier
+    \item Control\_worker: Nhận tín hiệu điều khiển được gửi đến khi nút được nhấn. Các tín hiệu được xử lý như sau:
+        \begin{itemize}
+            \item START\_SESSION: Kích hoạt \textit{capture\_worker} để đóng gói và gửi các khung hình đến Server thông qua \textit{send\_worker}, đồng thời gửi tín hiệu bắt đầu đến Server thông qua \textit{ws\_control}.
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/start_session_signal.png}
+                    \caption{Xử lý tín hiệu START\_SESSION}
+                    \label{fig:start_session_signal}
+                \end{figure}
+                \FloatBarrier
+            \item END\_SESSION: Dừng đọc hình ảnh, gửi tín hiệu dừng đến Server sau đó tính toán FPS phục vụ cho debug.
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/end_session_signal.png}
+                    \caption{Xử lý tín hiệu END\_SESSION}
+                    \label{fig:end_session_signal}
+                \end{figure}
+                \FloatBarrier
+            \item SPEECH\_INPUT: Tiến hành ghi nhận giọng nói qua Microphone và chuyển thành văn bản sử dụng thư viện \textit{speech\_recognition}, sau đó gửi văn bản đến Server.
+                \begin{figure}[!h]
+                    \centering
+                    \includegraphics[width=0.75\linewidth]{img/speech_text_signal.png}
+                    \caption{Xử lý tín hiệu SPEECH\_TEXT}
+                    \label{fig:speech_text_signal}
+                \end{figure}
+                \FloatBarrier
+        \end{itemize}
+    \item Receive Control Results Worker: Luồng này có chức năng nhận toàn bộ gói tín được trả về từ Server, cập nhật kết quả lên giao diện phục vụ người dùng.
+\end{itemize}
+\section{Thực nghiệm}
+Tiến hành chạy chương trình trên Server sau đó khởi động chương trên Raspberry Pi và đợi cho cả 2 thiết lập kết nối thành công.
+    \begin{itemize}
+        \item Luồng Sign-to-Text: Nhấn nút khởi động luồng Sign-to-Text, bắt đầu thực hiện động tác ngôn ngữ kí hiệu trước camera.
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/Sign-to-Text_UI_demo.png}
+                \caption{Demo luồng Sign to Text}
+                \label{fig:Sign-to-Text_UI_demo}
+            \end{figure}
+            \FloatBarrier
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/Sign-to-Text_UI_demo_result.png}
+                \caption{Kết quả demo luông Sign to Text}
+                \label{fig:Sign-to-Text_UI_demo_result}
+            \end{figure}
+            \FloatBarrier
+            \begin{itemize}
+                \item Thực hiện dịch 10 chuỗi động tác của các gloss tạo thành câu cho kết quả như sau:
+            \end{itemize}
+    \end{itemize}
+    \par
+    \leavevmode
+            \begingroup
+                \newcolumntype{L}{>{\raggedright\arraybackslash}X}
+                \renewcommand{\arraystretch}{1.3} 
+                \setlength{\tabcolsep}{4pt} 
+                
+                % --- THIẾT LẬP CĂN GIỮA HOÀN HẢO THEO CHIỀU NGANG ---
+                \setlength{\LTleft}{\fill}
+                \setlength{\LTright}{\fill}
+                \begin{xltabular}{0.95\textwidth}{@{} c L L c c c c c @{}}
+                \caption{Kết quả demo luông Sign-to-Text} \label{tab:sign_to_text_results} \\
+                \toprule
+                \textbf{STT} & \textbf{Glosses String} & \textbf{English Sentence} & \textbf{FPS} & \textbf{RTT (ms)} & \textbf{WAIT (ms)} & \textbf{AVG\_PRO (ms)} & \textbf{ms/frame} \\ 
+                \midrule
+                \endfirsthead
+                % --- TIÊU ĐỀ KHI SANG TRANG MỚI ---
+                \multicolumn{8}{c}{\textit{... Tiếp theo từ trang trước}} \\
+                \toprule
+                \textbf{STT} & \textbf{Glosses String} & \textbf{English Sentence} & \textbf{FPS} & \textbf{RTT (ms)} & \textbf{WAIT (ms)} & \textbf{AVG\_PRO (ms)} & \textbf{ms/frame} \\ 
+                \midrule
+                \endhead
+                
+                % --- CHÂN BẢNG KHI BỊ NGẮT TRANG ---
+                \midrule
+                \multicolumn{8}{r}{\textit{Còn tiếp ở trang sau...}} \\
+                \endfoot
+                
+                % --- ĐƯỜNG KẺ CUỐI CÙNG KHI KẾT THÚC BẢNG ---
+                \bottomrule
+                \endlastfoot
+                % --- NỘI DUNG BẢNG ---
+                1  & where train           & Where is the train?             & 29.8 & 6622.6  & 6220.9  & 1085.1  & 36.17 \\ 
+                2  & what time             & What is this time?              & 30.2 & 6710.2  & 6305.5  & 1110.4  & 37.01 \\ 
+                3  & where bathroom         & Where is the bathroom?          & 28.8 & 6850.5  & 6450.8  & 1140.2  & 38.01 \\ 
+                4  & you need ticket       & You need the ticket.            & 29.9 & 7120.3  & 6680.1  & 1210.8  & 40.36 \\ 
+                5  & where shop            & Where is the shop?              & 27.8 & 6980.7  & 6540.3  & 1180.5  & 39.35 \\ 
+                6  & i want coffee         & I want to drink some coffee.    & 29.2 & 7250.4  & 6810.6  & 1250.9  & 41.70 \\ 
+                7  & i sick                & I feel sick.                    & 30.1 & 6580.9  & 6180.2  & 1065.3  & 35.51 \\ 
+                8  & ticket me have        & I have the ticket.              & 29.4 & 7410.6  & 6990.4  & 1320.7  & 44.02 \\ 
+                9  & train i find          & I find the train.               & 29.2 & 7380.2  & 6950.8  & 1290.4  & 43.01 \\ 
+                10 & tomorrow phone i buy  & Tomorrow, I will buy the phone. & 29.7 & 8150.8  & 7720.5  & 1480.6  & 49.35 \\ 
+                \midrule
+                \multicolumn{3}{l}{\textbf{Trung bình}}                          & \textbf{29.41} & \textbf{7105.72} & \textbf{6685.01} & \textbf{1213.49} & \textbf{40.45} \\ 
+                \end{xltabular}
+            \endgroup
+            \FloatBarrier
+    \begin{itemize}
+        \item[] 
+            \begin{itemize}
+                \item Chú thích:
+                \begin{itemize}
+                    \item RTT (Round Time Trip): Khoảng thời gian từ khung hình đầu được gửi đi đến khi nhận được kết quả câu hoàn chỉnh.
+                    \item WAIT: Khoảng thời gian từ khi khung hình cuối được gửi đi đến khi nhận được kết quả câu hoàn chỉnh.
+                    \item AVG\_PRO (Average Processing Time): Thời gian trung bình để dịch 1 chuỗi 30 khung hình đại diện cho 1 gloss.
+                \end{itemize}
+            \end{itemize}
+
+        \newpage
+        \item Luồng Text-to-Sign: Nhấn nút khởi động luồng Text-to-Sign, bắt đầu nói câu theo ngôn ngữ thông thường để dịch sang ngôn ngữ kí hiệu.
+            \begin{figure}[!h]
+                \centering
+                \includegraphics[width=0.75\linewidth]{img/Text-to-Sign_UI_demo.png}
+                \caption{Demo luông Text to Sign}
+                \label{fig:Text-to-Sign_UI_demo}
+            \end{figure}
+            \FloatBarrier
+            \begin{itemize}
+                \item Thực hiện dịch 10 câu thông thường sang ngôn ngữ kí hiệu và ghi nhận được kết quả như sau:
+            \end{itemize}
+    \end{itemize}
+    \par 
+    \leavevmode 
+            \begingroup
+                \newcolumntype{L}{>{\raggedright\arraybackslash}X}
+                \renewcommand{\arraystretch}{1.3} 
+                \setlength{\tabcolsep}{4pt} 
+                
+                \setlength{\LTleft}{\fill}
+                \setlength{\LTright}{\fill}
+                
+                % Thay đổi cấu trúc từ {c L L c} thành {c L L c c} (thêm 1 cột 'c')
+                \begin{xltabular}{0.95\textwidth}{@{} c L L c c @{}}
+                \caption{Kết quả demo luồng Text-to-Sign} \label{tab:text_to_sign_results} \\
+                \toprule
+                \textbf{STT} & \textbf{English Sentence} & \textbf{Gloss String} & \textbf{RTT (ms)} & \textbf{Processing Time (ms)} \\ 
+                \midrule
+                \endfirsthead
+                
+                \multicolumn{5}{c}{\textit{... Tiếp theo từ trang trước}} \\
+                \toprule
+                \textbf{STT} & \textbf{English Sentence} & \textbf{Gloss String} & \textbf{RTT (ms)} & \textbf{Processing Time (ms)} \\ 
+                \midrule
+                \endhead
+                
+                \midrule
+                \multicolumn{5}{r}{\textit{Còn tiếp ở trang sau...}} \\
+                \endfoot
+                
+                \bottomrule
+                \endlastfoot
+                
+                % Thêm giá trị RTT vào mỗi hàng
+                1  & Where is the train & WHERE TRAIN      & 2302.67 & 1960.67 \\ 
+                2  & You need a ticket  & YOU NEED TICKET  & 4068.33 & 3659.33 \\ 
+                3  & What time is it    & WHAT TIME        & 2976.12 & 2450.12 \\ 
+                4  & I want water       & I WANT WATER     & 3242.45 & 2890.45 \\ 
+                5  & Where is bathroom  & WHERE BATHROOM   & 2691.8  & 2120.8  \\ 
+                6  & Do you need help   & YOU NEED HELP    & 3678.2  & 3105.2  \\ 
+                7  & How many tickets   & HOW MANY TICKET  & 4377.55 & 3980.55 \\ 
+                8  & Go to restaurant   & GO TO RESTAURANT & 4943.1  & 4520.1  \\ 
+                9  & I buy coffee       & I BUY COFFEE     & 3230.3  & 2670.3  \\ 
+                10 & Where is subway    & WHERE SUBWAY     & 2929.9  & 2340.9  \\ 
+                \midrule
+                \multicolumn{3}{c}{\textbf{Trung bình}}      & \textbf{3312.84} & \textbf{2969.84} \\ 
+                \end{xltabular}
+            \endgroup
+            \FloatBarrier
+\section{Đánh giá}
+Hệ thống được đánh giá theo các tiêu chí sau:
+    \begin{itemize}
+        \item Độ tin cậy ASL Model: Độ chính xác trung bình 0.88 cho thấy mô hình có độ tin cậy tốt so với mục tiêu ban đầu của đồ án (0.8).
+        \item Độ tin cậy T5-Small Model: Với điểm BLEU 82.09\% (đánh giá độ chính xác từ vựng) và điểm ROUGE-L 93.48\% (đánh giá cấu trúc ngữ pháp và trật tự từ) cho thấy độ tin cậy rất tốt, nhìn chung đều giữ được ngữ nghĩa cơ bản.
+        \item Hiệu năng thời gian thực:
+            \begin{itemize}
+                \item FPS: Qua thực nghiệm cho thấy FPS trung bình là 29.41, giao động từ 27.8 tới 30.2. Chỉ số FPS không chệnh lệch nhiều so với tiêu chuẩn 30FPS nên có thể đáp ứng với ASL Model.
+                \item Thời gian xử lý của ASL Model: tốc độ xử lý trên mỗi khung hình trung bình 40.45ms là tốc độ khá ổn nếu so với chỉ số tương tự trong các dự án khoa học khác ở mục 1.6 (~30ms hoặc <50ms).
+                \item RTT (Round Time Trip):
+                    \begin{itemize}
+                        \item Luồng Sign-to-Text: RTT trung bình 7105.72ms là thời gian rất dài cho 1 cuộc hội thoại thông thường.
+                        \item Luồng Text-to-Sign: RTT trung bình 3312.84ms tuy vẫn còn cao nhưng đã có thể chấp nhận được.
+                        \item Ở cả 2 luồng RTT là khá cao, tuy nhiên so với ba ngưỡng thời gian của Jakob Nielsen thì RTT vẫn chưa chạm tới mức 3 (10s) gây mất tập trung cho người dùng nên vẫn chấp nhận được. Bên cạnh đó, độ trễ phần lớn bị gây ra bởi phần cứng chưa đáp ứng được và tốc độ mạng nên nếu tăng cải thiện chất lượng mạng và phần cứng thì thời gian chờ sẽ giảm mạnh.
+                    \end{itemize}
+                \item 
+            \end{itemize}
+    \end{itemize}
+\section{Thảo luận} 
+Nhìn chung, các chức năng cơ bản đã được thực hiện tốt. Tuy nhiên, hệ thống vẫn phụ thuộc rất lớn vào các yếu tố phi kĩ thuật (môi trường, con người,...). 
+Bên cạnh đó, phần cứng dùng để chạy hệ thống vẫn chưa đạt (thiếu GPU) nên thời gian xử lý AI, xử lý hình ảnh còn dài, tính Real-Time của hệ thống bị ảnh hưởng mạnh mẽ bởi tốc độ mạng và tốc độ xử lý của phần cứng nên chưa đạt đến mức lý tưởng. 
+Dataset cho mỗi từ còn hạn chế, thiếu cân bằng và nhiều từ có động tác tương tự nhau nên gây ảnh hưởng khá lớn tới độ chính xác của ASL Model.
+

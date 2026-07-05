@@ -1,0 +1,26 @@
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y build-essential libgl1 libglib2.0-0 python3-pip python3-venv git curl wget pkg-config unzip
+sudo apt-get install -y libgles2-mesa libegl1-mesa libgl1-mesa-glx
+sudo apt-get install -y ffmpeg
+sudo apt install software-properties-common -y
+sudo add-apt-repository ppa:deadsnakes/ppa -y
+sudo apt install python3.10 python3.10-venv python3.10-dev -y
+
+python3.10 -m venv venv
+source venv/bin/activate
+
+pip install --upgrade pip setuptools wheel
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+
+
+curl -fsSL https://deno.land/install.sh | sh
+
+echo 'export DENO_INSTALL="$HOME/.deno"' >> ~/.bashrc
+echo 'export PATH="$DENO_INSTALL/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+export DENO_INSTALL="/home/ubuntu/.deno"
+export PATH="$DENO_INSTALL/bin:$PATH"
+
+sudo wget https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -O /usr/local/bin/yt-dlp
+sudo chmod a+rx /usr/local/bin/yt-dlp

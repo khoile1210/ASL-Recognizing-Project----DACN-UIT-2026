@@ -1,0 +1,79 @@
+Chương này trình bày các kiến thức nền tảng liên quan đến đề tài “Hệ thống nhận diện ngôn ngữ kí hiệu hỗ trợ giao tiếp cho người khiếm thính”. Các nội dung chính bao gồm tổng quan về ngôn ngữ ký hiệu, bài toán nhận diện ngôn ngữ ký hiệu, thị giác máy tính, xử lý ảnh, học máy, học sâu, kiến trúc CNN và LSTM, cũng như các công nghệ được sử dụng trong hệ thống như Raspberry Pi, OpenCV, TensorFlow và mô hình giao tiếp client–server. Đây là cơ sở quan trọng để nhóm xây dựng kiến trúc hệ thống, lựa chọn phương pháp xử lý dữ liệu và triển khai mô hình nhận diện trong các chương tiếp theo.
+
+\section{Tổng quan về ngôn ngữ ký hiệu}
+
+Ngôn ngữ ký hiệu là hình thức giao tiếp sử dụng cử chỉ tay, biểu cảm khuôn mặt, chuyển động cơ thể và không gian xung quanh để truyền đạt thông tin. Đây là phương tiện giao tiếp quan trọng đối với người khiếm thính hoặc người gặp khó khăn trong khả năng nói. Khác với ngôn ngữ nói, ngôn ngữ ký hiệu không chỉ phụ thuộc vào hình dạng bàn tay mà còn liên quan đến vị trí, hướng chuyển động, tốc độ thực hiện và ngữ cảnh sử dụng.
+
+Trong đề tài này, nhóm tập trung vào nhận diện ngôn ngữ ký hiệu thông qua hình ảnh cử chỉ tay, sau đó chuyển đổi kết quả sang văn bản hoặc âm thanh. Ngoài ra, hệ thống cũng định hướng hỗ trợ chiều ngược lại, tức là chuyển từ văn bản hoặc giọng nói sang ký hiệu để phục vụ giao tiếp hai chiều cơ bản.
+
+\section{OpenCV}
+
+OpenCV là một thư viện mã nguồn mở phổ biến trong lĩnh vực xử lý ảnh và thị giác máy tính. Thư viện này cung cấp nhiều hàm hỗ trợ đọc ảnh, xử lý video, chuyển đổi màu sắc, phát hiện đối tượng, lọc nhiễu, trích xuất đặc trưng và thao tác với camera. Nhờ khả năng hỗ trợ nhiều nền tảng và ngôn ngữ lập trình, OpenCV thường được sử dụng trong các hệ thống nhận diện hình ảnh thời gian thực.
+
+Trong đề tài này, OpenCV có thể được sử dụng ở phía Raspberry Pi để thu nhận hình ảnh từ camera USB. Dữ liệu hình ảnh sau khi được thu nhận có thể được xử lý sơ bộ như resize, chuyển đổi màu, cắt vùng ảnh chứa bàn tay hoặc lưu lại để gửi đến server. Việc xử lý sơ bộ trên Raspberry Pi giúp giảm kích thước dữ liệu cần truyền và hỗ trợ hệ thống phản hồi nhanh hơn.
+
+OpenCV cũng có thể được sử dụng trong giai đoạn xây dựng dataset. Khi thu thập dữ liệu từ camera, nhóm có thể sử dụng OpenCV để chụp ảnh, lưu ảnh theo từng nhãn ký hiệu, kiểm tra chất lượng ảnh và chuẩn hóa dữ liệu. Ngoài ra, thư viện này còn hỗ trợ hiển thị khung hình trực tiếp, giúp người dùng quan sát vùng nhận diện và điều chỉnh vị trí tay cho phù hợp.
+
+Đối với hệ thống nhận diện thời gian thực, OpenCV đóng vai trò cầu nối giữa phần cứng camera và mô hình xử lý phía sau. Hệ thống có thể liên tục lấy khung hình từ camera, xử lý từng khung hình và gửi dữ liệu sang mô hình nhận diện. Nhờ đó, OpenCV là một thành phần quan trọng trong quá trình xây dựng chương trình thu nhận dữ liệu cho hệ thống.
+
+\section{Machine Learning và Deep Learning}
+
+Machine Learning là một nhánh của trí tuệ nhân tạo, cho phép máy tính học từ dữ liệu để đưa ra dự đoán hoặc phân loại. Trong bài toán nhận diện ngôn ngữ ký hiệu, Machine Learning được dùng để học mối quan hệ giữa dữ liệu cử chỉ tay và nhãn ký hiệu tương ứng.
+
+Deep Learning là hướng phát triển của Machine Learning, sử dụng mạng nơ-ron nhiều lớp để tự động trích xuất đặc trưng từ dữ liệu. Đối với dữ liệu hình ảnh, Deep Learning giúp mô hình học được các đặc điểm như hình dạng bàn tay, vị trí ngón tay và chuyển động của cử chỉ. Hiệu quả của mô hình phụ thuộc vào chất lượng dataset, cách chuẩn hóa dữ liệu, kiến trúc mô hình và quá trình huấn luyện.
+
+\section{Raspberry Pi}
+
+Raspberry Pi là máy tính nhúng nhỏ gọn, chi phí thấp và có khả năng chạy hệ điều hành Linux. Thiết bị này phù hợp với các hệ thống IoT, xử lý ảnh và các ứng dụng nhúng nhờ khả năng kết nối với camera, micro, màn hình, loa và mạng.
+
+Trong hệ thống, Raspberry Pi đóng vai trò thiết bị phía người dùng. Thiết bị này thu nhận hình ảnh cử chỉ tay từ camera, gửi dữ liệu đến server để xử lý và nhận kết quả trả về để hiển thị trên màn hình hoặc phát âm thanh qua loa. Do Raspberry Pi có tài nguyên xử lý hạn chế, hệ thống định hướng để server đảm nhận phần chạy mô hình học sâu nhằm giảm tải cho thiết bị.
+
+\section{TensorFlow}
+
+TensorFlow là nền tảng mã nguồn mở dùng để xây dựng, huấn luyện và triển khai các mô hình Machine Learning và Deep Learning. TensorFlow hỗ trợ nhiều kiến trúc mô hình như CNN, RNN, LSTM và các mô hình xử lý dữ liệu lớn.
+
+Trong đề tài, TensorFlow được sử dụng để thiết kế mô hình nhận diện ngôn ngữ ký hiệu, huấn luyện trên dataset đã chuẩn hóa, đánh giá kết quả và lưu mô hình sau khi huấn luyện. Mô hình sau đó có thể được triển khai trên server để nhận dữ liệu từ Raspberry Pi, xử lý và trả về kết quả dự đoán.
+
+\section{MediaPipe}
+
+MediaPipe là framework mã nguồn mở hỗ trợ xử lý dữ liệu đa phương tiện như nhận diện khuôn mặt, bàn tay, tư thế cơ thể và theo dõi chuyển động thời gian thực. Trong bài toán nhận diện ngôn ngữ ký hiệu, MediaPipe đặc biệt hữu ích nhờ khả năng phát hiện bàn tay và trích xuất các điểm mốc, hay còn gọi là hand landmarks.
+
+Thay vì xử lý toàn bộ ảnh gốc, hệ thống có thể sử dụng tọa độ các điểm landmark để biểu diễn hình dạng và chuyển động của bàn tay. Cách này giúp giảm nhiễu từ phông nền, giảm khối lượng tính toán và phù hợp hơn với hệ thống chạy trên Raspberry Pi. Tuy nhiên, MediaPipe có thể bị ảnh hưởng khi bàn tay bị che khuất, ánh sáng yếu hoặc góc quay không thuận lợi.
+
+\section{Mạng nơ-ron tích chập CNN}
+
+CNN, viết tắt của Convolutional Neural Network, là mô hình học sâu thường dùng trong xử lý ảnh và nhận diện đối tượng. CNN có khả năng tự động học các đặc trưng quan trọng trong ảnh thông qua các lớp tích chập, lớp kích hoạt, lớp gộp và lớp kết nối đầy đủ.
+
+Trong đề tài, CNN có thể được sử dụng để nhận diện các ký hiệu tĩnh dựa trên hình ảnh bàn tay. Mô hình học cách phân biệt các ký hiệu thông qua hình dạng bàn tay, vị trí ngón tay và hướng bàn tay. CNN phù hợp với bài toán phân loại ký hiệu đơn lẻ, tuy nhiên với các ký hiệu động cần phân tích theo thời gian thì có thể kết hợp thêm LSTM.
+
+\section{Mạng LSTM}
+
+LSTM, viết tắt của Long Short-Term Memory, là một biến thể của mạng RNN dùng để xử lý dữ liệu dạng chuỗi. LSTM có khả năng ghi nhớ thông tin theo thời gian, phù hợp với các bài toán như xử lý ngôn ngữ, nhận diện giọng nói, phân tích video và nhận diện cử chỉ động.
+
+Trong hệ thống nhận diện ngôn ngữ ký hiệu, LSTM có thể được dùng để phân tích chuỗi chuyển động của bàn tay qua nhiều khung hình liên tiếp. Nếu kết hợp với MediaPipe, mỗi khung hình sẽ được biểu diễn bằng các điểm landmark, sau đó LSTM học sự thay đổi của các điểm này theo thời gian để dự đoán ký hiệu. Đây là hướng phù hợp cho các ký hiệu động hoặc chuỗi ký hiệu phức tạp.
+
+\section{Mô hình T5}
+
+T5, viết tắt của Text-to-Text Transfer Transformer, là mô hình xử lý ngôn ngữ tự nhiên dựa trên kiến trúc Transformer. Đặc điểm của T5 là biểu diễn các bài toán ngôn ngữ dưới dạng chuyển đổi từ văn bản đầu vào sang văn bản đầu ra.
+
+Trong đề tài, T5 có thể được sử dụng ở phía server để hỗ trợ xử lý ngôn ngữ. Ở chiều ký hiệu sang văn bản, T5 có thể giúp chuẩn hóa chuỗi từ được nhận diện thành câu tự nhiên hơn. Ở chiều văn bản hoặc giọng nói sang ký hiệu, T5 có thể hỗ trợ rút gọn, xử lý và chuyển đổi câu đầu vào thành dạng phù hợp để ánh xạ sang tập ký hiệu có sẵn.
+
+\section{FastAPI}
+
+FastAPI là framework Python dùng để xây dựng API cho các ứng dụng web và hệ thống trí tuệ nhân tạo. FastAPI có tốc độ xử lý nhanh, cấu trúc rõ ràng và dễ tích hợp với các thư viện như TensorFlow, OpenCV hoặc MediaPipe.
+
+Trong hệ thống, FastAPI đóng vai trò cầu nối giữa Raspberry Pi và server. Raspberry Pi gửi ảnh, dữ liệu landmark hoặc văn bản đến server thông qua API. Server xử lý dữ liệu bằng các mô hình như CNN, LSTM hoặc T5, sau đó trả kết quả về cho Raspberry Pi để hiển thị hoặc phát âm thanh. Nhờ FastAPI, hệ thống được tách thành các phần rõ ràng, dễ kiểm thử, dễ mở rộng và dễ bảo trì.
+\section{Thuật toán Producer--Consumer}
+
+Producer--Consumer là mô hình xử lý dữ liệu trong đó Producer tạo ra dữ liệu, Consumer lấy dữ liệu để xử lý, còn queue hoặc buffer đóng vai trò trung gian lưu tạm dữ liệu giữa hai thành phần.
+
+Trong hệ thống nhận diện ngôn ngữ ký hiệu, Producer có thể là camera trên Raspberry Pi, liên tục thu nhận các khung hình cử chỉ tay. Consumer là thành phần xử lý như OpenCV, MediaPipe hoặc mô hình nhận diện trên server. Các khung hình được đưa vào queue để chờ xử lý.
+
+Mô hình này giúp tách biệt quá trình thu nhận và xử lý dữ liệu, tránh việc hệ thống bị nghẽn khi tốc độ lấy ảnh và tốc độ xử lý không giống nhau. Nhờ đó, hệ thống hoạt động ổn định hơn và phù hợp với các bài toán xử lý thời gian thực.
+\section{Computer Vision}
+
+Computer Vision, hay thị giác máy tính, là lĩnh vực giúp máy tính có khả năng thu nhận, xử lý và phân tích thông tin từ hình ảnh hoặc video. Công nghệ này thường được sử dụng trong các bài toán như nhận diện khuôn mặt, phát hiện vật thể, theo dõi chuyển động và phân loại hình ảnh.
+
+Trong hệ thống nhận diện ngôn ngữ ký hiệu, Computer Vision đóng vai trò xử lý hình ảnh cử chỉ tay được thu từ camera. Hệ thống có thể xác định vùng bàn tay, trích xuất đặc trưng và chuẩn bị dữ liệu đầu vào cho các mô hình như MediaPipe, CNN hoặc LSTM.
+
+Việc áp dụng Computer Vision giúp hệ thống hiểu được thông tin trực quan từ cử chỉ tay, từ đó chuyển đổi ký hiệu thành văn bản hoặc âm thanh. Đây là nền tảng quan trọng để xây dựng hệ thống nhận diện ngôn ngữ ký hiệu theo thời gian thực.
